@@ -11,6 +11,8 @@ from app.services.llm_service import analyze_document, answer_question, compare_
 from app.schemas import DocumentAnalysis, DocumentComparison
 from app.auth import create_token, get_current_user
 from app.rate_limit import rate_limit, user_rate_limit
+from app.database import check_database
+from fastapi.responses import JSONResponse
 from app.database import (
     initialize_database,
     save_analysis,
@@ -47,6 +49,16 @@ UPLOAD_DIR.mkdir(exist_ok=True)
 
 MAX_FILE_SIZE = 10 * 1024 * 1024
 
+
+@app.get("/health")
+def health():
+    if check_database():
+        return {"status": "ok", "database": "ok"}
+    logging.getLogger("documind").error("Health check: database unreachable")
+    return JSONResponse(
+        status_code=503,
+        content={"status": "degraded", "database": "unavailable"},
+    )
 
 @app.get("/")
 def home():

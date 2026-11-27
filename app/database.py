@@ -1,4 +1,4 @@
-import sqlite3
+﻿import sqlite3
 import json
 import hashlib
 import hmac
@@ -239,3 +239,14 @@ def get_username(user_id):
         ).fetchone()
 
     return row[0] if row else None
+
+def check_database():
+    try:
+        connection = _connect()
+        try:
+            connection.execute("SELECT 1")
+        finally:
+            connection.close()
+        return True
+    except Exception:
+        return False
