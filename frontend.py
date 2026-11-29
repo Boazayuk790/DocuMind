@@ -1,5 +1,6 @@
-﻿import os
+import os
 import json
+from pathlib import Path
 import streamlit as st
 import requests
 import io
@@ -45,6 +46,18 @@ def authed_delete(url, **kwargs):
     return authed_request("DELETE", url, **kwargs)
 
 
+def error_detail(response, default):
+    if response.status_code in (429, 503):
+        return (
+            "The AI service is busy or its free daily quota is used up. "
+            "Try the saved sample analysis, or try again later."
+        )
+    try:
+        return response.json().get("detail", default)
+    except ValueError:
+        return default
+
+
 def submit_credentials(action, username, password):
     try:
         response = requests.post(
@@ -65,7 +78,7 @@ def submit_credentials(action, username, password):
             "password 8-128 characters."
         )
     else:
-        st.error(response.json().get("detail", "Request failed."))
+        st.error(error_detail(response, "Request failed."))
 
 
 def show_login_screen():
@@ -277,6 +290,27 @@ st.write(
 
 st.divider()
 
+SAMPLE_DIR = Path(__file__).parent / "samples"
+sample_files = sorted(SAMPLE_DIR.glob("*.json")) if SAMPLE_DIR.exists() else []
+
+if sample_files:
+    st.header("Sample Analysis")
+    st.caption(
+        "A saved result from a real earlier run. "
+        "It does not use any AI quota."
+    )
+    if st.checkbox("Show a saved sample analysis"):
+        chosen = st.selectbox(
+            "Sample",
+            sample_files,
+            format_func=lambda p: p.stem.replace("_", " ")
+        )
+        display_analysis(
+            json.loads(chosen.read_text(encoding="utf-8")),
+            key_prefix="sample"
+        )
+    st.divider()
+
 st.header("Upload Document")
 
 uploaded_file = st.file_uploader(
@@ -334,9 +368,7 @@ if uploaded_file:
                     st.success("Analysis completed!")
                     display_analysis(response.json())
                 else:
-                    st.error(response.json().get(
-                        "detail", "Analysis failed."
-                    ))
+                    st.error(error_detail(response, "Analysis failed."))
 
             except requests.exceptions.RequestException as error:
                 st.error(f"Could not connect to DocuMind API: {error}")
@@ -366,9 +398,7 @@ def delete_record(record_id):
         )
         if response.status_code == 200:
             return True
-        st.error(response.json().get(
-            "detail", "Could not delete analysis."
-        ))
+        st.error(error_detail(response, "Could not delete analysis."))
     except requests.exceptions.RequestException as error:
         st.error(f"Could not connect to DocuMind API: {error}")
     return False
@@ -507,8 +537,8 @@ else:
                             if chat_response.status_code == 200:
                                 answer = chat_response.json()["answer"]
                             else:
-                                answer = chat_response.json().get(
-                                    "detail", "Could not answer the question."
+                                answer = error_detail(
+                                    chat_response, "Could not answer the question."
                                 )
                         except requests.exceptions.RequestException as error:
                             answer = f"Could not connect to DocuMind API: {error}"
@@ -574,9 +604,7 @@ if file_a and file_b:
                             for item in comparison[field]:
                                 st.warning(item)
                 else:
-                    st.error(compare_response.json().get(
-                        "detail", "Comparison failed."
-                    ))
+                    st.error(error_detail(compare_response, "Comparison failed."))
 
             except requests.exceptions.RequestException as error:
                 st.error(f"Could not connect to DocuMind API: {error}")
