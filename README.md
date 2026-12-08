@@ -1,4 +1,4 @@
-﻿# DocuMind
+# DocuMind
 
 **Live demo:** https://documind-3yfxw3feqscg3zn6ec7sjx.streamlit.app/
 
@@ -110,6 +110,22 @@ Interactive docs are available at /docs.
 
 The frontend reads the API address from the `API_URL` environment variable (default `http://127.0.0.1:8000`).
 
+## Running with Docker
+
+Requires Docker Desktop (or Docker Engine with Compose).
+
+```bash
+cp .env.example .env   # then set GEMINI_API_KEY and SECRET_KEY in .env
+docker compose up --build
+```
+
+- Streamlit frontend: http://localhost:8501
+- API docs: http://localhost:8000/docs
+- Health check: http://localhost:8000/health
+
+Compose starts three containers: a local PostgreSQL database, the FastAPI API and the Streamlit frontend. It overrides `DATABASE_URL` to use the local database, so your hosted database is not touched. Stop with `docker compose down`.
+
+GitHub Actions runs the tests and builds the Docker image on every push and pull request.
 ## Running the tests
 
     python -m pytest
@@ -126,6 +142,13 @@ The tests use a local SQLite database and a mocked Gemini client, so they never 
 
 Free hosting puts idle services to sleep, so the first request after a quiet period can take about a minute.
 
+## Limitations
+
+- Gemini free-tier quotas are shared by all visitors. When the quota is used up or Gemini is overloaded, the API returns 429 or 503 with a clear message and the frontend tells the user. The "Sample Analysis" section shows a saved result from a real earlier run on a short sample text, so the app can still be seen without using any quota. It is a saved example, not a live analysis.
+- Rate limiter state is in memory and resets when the server restarts.
+- `forwarded-allow-ips` is set to `*`, so the app trusts forwarded headers from any proxy.
+- The Docker image runs as root and is a single-stage build. The Compose database uses a throwaway development password and is not production-ready.
+- CI builds the Docker image but does not start the containers.
 ## Roadmap
 
 - Token revocation and rate limits on the AI endpoints
