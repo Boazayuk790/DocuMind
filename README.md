@@ -34,7 +34,7 @@ Built as a portfolio project with FastAPI, Streamlit, PostgreSQL and the Gemini 
 - Frontend: Streamlit
 - AI: Google Gemini (google-genai)
 - Auth: scrypt password hashing with per-user salts, signed tokens (itsdangerous) with 24-hour expiry
-- Tests: Pytest, 41 tests (Gemini is mocked, no API calls in tests)
+- Tests: Pytest, 49 tests (Gemini is mocked, no API calls in tests)
 - Hosting: Render (API), Streamlit Community Cloud (frontend), Neon (database)
 
 ## Architecture
@@ -60,7 +60,7 @@ Built as a portfolio project with FastAPI, Streamlit, PostgreSQL and the Gemini 
     |       |-- document_reader.py   file reading and content validation
     |       `-- llm_service.py       Gemini calls and error handling
     |-- frontend.py              Streamlit UI
-    |-- tests/                   41 automated tests
+    |-- tests/                   49 automated tests
     |-- docs/                    screenshots
     |-- requirements.txt
     `-- .env.example
