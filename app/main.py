@@ -1,4 +1,4 @@
-﻿import logging
+import logging
 from pathlib import Path
 from uuid import uuid4
 from contextlib import asynccontextmanager
@@ -7,7 +7,13 @@ from fastapi import FastAPI, UploadFile, File, HTTPException, Depends
 from pydantic import BaseModel, Field
 
 from app.services.document_reader import extract_text, validate_content
-from app.services.llm_service import analyze_document, answer_question, compare_documents
+from app.services.llm_service import (
+    analyze_document,
+    answer_question,
+    compare_documents,
+    ai_unavailable_status,
+    AI_BUSY_MESSAGE,
+)
 from app.schemas import DocumentAnalysis, DocumentComparison
 from app.auth import create_token, get_current_user
 from app.rate_limit import rate_limit, user_rate_limit
@@ -115,8 +121,11 @@ async def analyze_uploaded_document(
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
-    except Exception:
+    except Exception as error:
         logger.exception("Document analysis failed")
+        busy_status = ai_unavailable_status(error)
+        if busy_status:
+            raise HTTPException(status_code=busy_status, detail=AI_BUSY_MESSAGE)
         raise HTTPException(
             status_code=500,
             detail="Document analysis failed. Please try again."
@@ -194,8 +203,11 @@ def chat_with_document(
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
-    except Exception:
+    except Exception as error:
         logger.exception("Chat answer failed")
+        busy_status = ai_unavailable_status(error)
+        if busy_status:
+            raise HTTPException(status_code=busy_status, detail=AI_BUSY_MESSAGE)
         raise HTTPException(
             status_code=500,
             detail="Could not answer the question. Please try again."
@@ -257,8 +269,11 @@ async def compare_uploaded_documents(
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
-    except Exception:
+    except Exception as error:
         logger.exception("Document comparison failed")
+        busy_status = ai_unavailable_status(error)
+        if busy_status:
+            raise HTTPException(status_code=busy_status, detail=AI_BUSY_MESSAGE)
         raise HTTPException(
             status_code=500,
             detail="Document comparison failed. Please try again."

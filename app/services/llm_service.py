@@ -1,6 +1,7 @@
 import os
 from dotenv import load_dotenv
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 
 from app.schemas import DocumentAnalysis, DocumentComparison
@@ -10,6 +11,26 @@ load_dotenv()
 
 class AIServiceError(Exception):
     """Internal AI service failure. Never shown to users."""
+
+
+AI_BUSY_MESSAGE = (
+    "The AI service is busy or its daily quota is used up. "
+    "Please try again later."
+)
+
+
+def ai_unavailable_status(error):
+    """HTTP status for a Gemini quota or overload error, else None.
+
+    429 means the quota is used up. 503 and 504 mean Google is overloaded
+    or timed out. Any other error (bad key, bad request) returns None.
+    """
+    if isinstance(error, genai_errors.APIError):
+        if error.code == 429:
+            return 429
+        if error.code in (503, 504):
+            return 503
+    return None
 
 
 
